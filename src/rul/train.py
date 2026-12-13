@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from . import baseline
-from .data import load_split, split_units
+from .data import load_split, split_units, truncate_units
 from .metrics import nasa_score, rmse
 
 
@@ -26,6 +26,7 @@ def main(argv=None) -> dict:
 
     train, test, true_rul = load_split(args.data, args.subset)
     tr, val = split_units(train)
+    val = truncate_units(val)  # score validation like the test set, not at failure
     val_true = val.groupby("unit")["rul"].last().to_numpy()
 
     if args.model == "lstm":

@@ -58,3 +58,18 @@ def split_units(df: pd.DataFrame, val_fraction: float = 0.2, seed: int = 42):
     val_units = rng.choice(units, size=max(1, int(len(units) * val_fraction)), replace=False)
     is_val = df["unit"].isin(val_units)
     return df[~is_val].copy(), df[is_val].copy()
+
+
+def truncate_units(df: pd.DataFrame, min_cycles: int = 30, seed: int = 42) -> pd.DataFrame:
+    """Cut each engine off at a random cycle, the way the test set is built.
+
+    Scoring validation engines at their last cycle (the failure point, RUL = 0)
+    makes validation far easier than test. Truncating mimics the test set.
+    """
+    rng = np.random.default_rng(seed)
+    keep = []
+    for _, g in df.groupby("unit"):
+        n = len(g)
+        cut = int(rng.integers(min(min_cycles, n), n + 1))
+        keep.append(g.iloc[:cut])
+    return pd.concat(keep)
