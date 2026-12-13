@@ -8,3 +8,5 @@ data/raw/*.zip
 models/*.joblib
 models/*.pt
 .ruff_cache/
+data/raw/*.pdf
+models/results.jsonl
