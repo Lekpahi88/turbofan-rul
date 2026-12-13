@@ -1,5 +1,7 @@
 # Turbofan Remaining-Useful-Life Prediction
 
+![ci](https://github.com/Lekpahi88/turbofan-rul/actions/workflows/ci.yml/badge.svg)
+
 Predict how many flight cycles a jet engine has left before failure, from 21 sensor channels, using NASA's C-MAPSS run-to-failure simulation data. The model is served through a FastAPI endpoint.
 
 > Project 1 of 8 in my AI Engineer portfolio. Skills shown: Python packaging and testing, Pandas feature engineering, scikit-learn and PyTorch, model evaluation, REST APIs, Docker, CI.
