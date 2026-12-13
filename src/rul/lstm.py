@@ -8,7 +8,11 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from .data import SENSOR_COLS
+from .data import DEFAULT_RUL_CAP, SENSOR_COLS
+
+# The network learns RUL / Y_SCALE (0-1) and predictions are multiplied back.
+# Unscaled targets (0-125) let it collapse to predicting the mean.
+Y_SCALE = float(DEFAULT_RUL_CAP)
 
 
 class Scaler:
@@ -59,7 +63,7 @@ def train_lstm(train: pd.DataFrame, window: int = 30, epochs: int = 20, lr: floa
     sensors = [c for c in SENSOR_COLS if train[c].std() > 1e-4]
     scaler = Scaler().fit(train, sensors)
     X, y = make_windows(train, scaler.transform(train), window)
-    loader = DataLoader(TensorDataset(X, y), batch_size=256, shuffle=True)
+    loader = DataLoader(TensorDataset(X, y / Y_SCALE), batch_size=256, shuffle=True)
     model = LSTMRegressor(len(sensors))
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     loss_fn = nn.MSELoss()
@@ -70,9 +74,10 @@ def train_lstm(train: pd.DataFrame, window: int = 30, epochs: int = 20, lr: floa
             opt.zero_grad()
             loss = loss_fn(model(xb), yb)
             loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
             total += loss.item() * len(xb)
-        print(f"epoch {epoch + 1:>3}  train RMSE {np.sqrt(total / len(X)):.2f}")
+        print(f"epoch {epoch + 1:>3}  train RMSE {np.sqrt(total / len(X)) * Y_SCALE:.2f}")
     return {"model": model, "scaler": scaler, "window": window, "name": "lstm"}
 
 
@@ -80,4 +85,4 @@ def train_lstm(train: pd.DataFrame, window: int = 30, epochs: int = 20, lr: floa
 def predict_last(bundle, df: pd.DataFrame) -> np.ndarray:
     bundle["model"].eval()
     X, _ = make_windows(df.drop(columns=["rul"], errors="ignore"), bundle["scaler"].transform(df), bundle["window"], last_only=True)
-    return np.clip(bundle["model"](X).numpy(), 0, None)
+    return np.clip(bundle["model"](X).numpy() * Y_SCALE, 0, None)
