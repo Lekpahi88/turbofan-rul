@@ -1,7 +1,7 @@
 .PHONY: install test train train-all lstm serve docker
 
 install:
-	pip install -e ".[dev,lstm]"
+	pip install -e ".[dev]" && pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 test:
 	pytest -q
